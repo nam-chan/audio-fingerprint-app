@@ -4,7 +4,7 @@ import os
 import pandas as pd
 import matplotlib.pyplot as plt
 import librosa.display
-from fingerprint import get_spectrogram, find_peaks
+from fingerprint import get_spectrogram, find_peaks,generate_hashes
 from matcher import match_song, build_database
 
 st.title("EE200 Audio Fingerprinting")
@@ -59,8 +59,8 @@ with tab2:
             )
             st.pyplot(fig)
 
+ 
             peaks = find_peaks(S)
-
             st.subheader("Constellation")
             fig, ax = plt.subplots()
             ax.scatter(
@@ -69,17 +69,49 @@ with tab2:
                 s=5
             )
             st.pyplot(fig)
+            hashes = generate_hashes(peaks)
 
+            st.subheader("Fingerprint Hash Search")
+            st.write("Total Peaks Found:", len(peaks))
+            st.write("Total Hashes Generated:", len(hashes))
+            st.write("Searching", len(hashes), "fingerprint hashes in database...")
+
+
+ 
             song, matches = match_song(query)
-
-            st.subheader("Offset Histogram")
-
             if song:
-                fig, ax = plt.subplots()
-                ax.hist(matches[song], bins=50)
-                st.pyplot(fig)
 
-                st.success(f"Recognized Song: {song.rsplit('.',1)[0]}")
+                offsets = matches[song]
+
+                counts = {}
+                for offset in offsets:
+                    counts[offset] = counts.get(offset, 0) + 1
+
+                best_offset = max(counts, key=counts.get)
+                alignment_peak = counts[best_offset]
+
+                st.subheader("Alignment Peak")
+                st.write(alignment_peak)
+
+                time_location = best_offset / sr
+
+                st.subheader("Where in the Song")
+                st.write(round(time_location, 2), "seconds")
+
+                st.subheader("Offset Histogram")
+                fig, ax = plt.subplots(figsize=(10,4))
+                ax.hist(offsets, bins=50)
+                st.pyplot(fig)
+                st.subheader("Matched Song")
+                st.success(song.rsplit(".", 1)[0])
+    
+
+
+            else:
+                st.error("No match found")
+                st.subheader("Offset Histogram")
+
+
 
     # Sample mode
     query = None
@@ -119,7 +151,14 @@ with tab2:
             s=5
          )
          st.pyplot(fig)
+         
+         hashes = generate_hashes(peaks)
 
+         st.subheader("Fingerprint Hash Search")
+         st.write("Total Peaks Found:", len(peaks))
+         st.write("Total Hashes Generated:", len(hashes))
+         st.write("Searching", len(hashes), "fingerprint hashes in database...")
+       
          song, matches = match_song(query)
 
          st.subheader("Offset Histogram")
@@ -129,7 +168,7 @@ with tab2:
             ax.hist(matches[song], bins=50)
             st.pyplot(fig)
 
-            st.success(f"Recognized Song: {song.rsplit('.',1)[0]}")	
+            st.success(f"Recognized Song: {song.rsplit('.',1)[0]}") 
 
 
 
